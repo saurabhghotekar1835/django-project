@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     {% load static %}
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link class="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
 </head>
 <body>
 
@@ -52,27 +55,18 @@
         <h5 class="">Exam results</h5>
         {% for question in course.question_set.all %}
             <div class="card mt-1">
-                <div class="card-header"><h5>{{ question.text }}</h5></div>
-                {% csrf_token %}
+                <div class="card-header"><h5>{{ question.content }}</h5></div>
                 <div class="form-group">
                     {% for choice in question.choice_set.all %}
                         <div class="form-check">
-                            {% if choice in submitted_choices and choice.is_correct %}
-                                <label class="form-check-label text-success">
-                                    Correct answer: {{ choice.text }}
-                                </label>
-                            {% elif choice in submitted_choices and not choice.is_correct %}
-                                <label class="form-check-label text-danger">
-                                    Incorrect answer: {{ choice.text }}
-                                </label>
-                            {% elif choice not in submitted_choices and choice.is_correct %}
-                                <label class="form-check-label text-warning">
-                                    Not selected: {{ choice.text }}
-                                </label>
+                            {% if choice.is_correct and choice in choices %}
+                                <div class="text-success">Correct answer: {{ choice.content }}</div>
+                            {% elif choice.is_correct and not choice in choices %}
+                                <div class="text-warning">Not selected: {{ choice.content }}</div>
+                            {% elif not choice.is_correct and choice in choices %}
+                                <div class="text-danger">Wrong answer: {{ choice.content }}</div>
                             {% else %}
-                                <label class="form-check-label text-succes">
-                                    {{ choice.text }}
-                                </label>
+                                <div>{{ choice.content }}</div>
                             {% endif %}
                         </div>
                     {% endfor %}

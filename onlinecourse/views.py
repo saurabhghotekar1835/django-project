@@ -103,58 +103,46 @@ def enroll(request, course_id):
 
 
 def submit(request, course_id):
-    # Get user and course object
     course = get_object_or_404(Course, pk=course_id)
     user = request.user
-    # ... then get the associated enrollment object created when the user enrolled the course
-    enrollment = course = get_object_or_404(Enrollment, user=user, course=course)
-    # Create a submission object referring to the enrollment
+    enrollment = Enrollment.objects.get(user=user, course=course)
     submission = Submission.objects.create(enrollment=enrollment)
-    # Collect the selected choices from exam form
-    submitted_answers = extract_answers(request)
-    # Add each selected choice object to the submission object
-    submission.choices.add(*submitted_answers)
-    submission.save()
-    # Redirect to show_exam_result with the submission id
-    return HttpResponseRedirect(reverse('onlinecourse:show_exam_result', args=(course.id, submission.id,)))
+    choices = extract_answers(request)
+    submission.choices.set(choices)
+    submission_id = submission.id
+    return HttpResponseRedirect(reverse(viewname='onlinecourse:exam_result', args=(course_id, submission_id,)))
 
 
 def extract_answers(request):
-    submitted_anwsers = []
+    submitted_answers = []
     for key in request.POST:
         if key.startswith('choice'):
             value = request.POST[key]
             choice_id = int(value)
             choice = get_object_or_404(Choice, pk=choice_id)
-            submitted_anwsers.append(choice)
-    return submitted_anwsers
+            submitted_answers.append(choice)
+    return submitted_answers
 
 
 def show_exam_result(request, course_id, submission_id):
-    # Get course and submission based on their ids
-    course = get_object_or_404(Course, pk=course_id)
-    submission = get_object_or_404(Submission, pk=submission_id)
-
-    # Get the selected choice ids from the submission record
-    submitted_choices = submission.choices.all()
-    questions = course.question_set.all()
-
-    # Calculate the total score
-    total = sum([q.grade for q in questions])
-    achieved = 0
-    for question in questions:
-        if question.is_get_score(submitted_choices):
-            achieved += question.grade
-    grade = round(achieved/total*100)
-
     context = {}
+    course = get_object_or_404(Course, pk=course_id)
+    submission = Submission.objects.get(id=submission_id)
+    choices = submission.choices.all()
+
+    total_score = 0
+    questions = course.question_set.all()  # Assuming course has related questions
+
+    for question in questions:
+        correct_choices = question.choice_set.filter(is_correct=True)  # Get all correct choices for the question
+        selected_choices = choices.filter(question=question)  # Get the user's selected choices for the question
+
+        # Check if the selected choices are the same as the correct choices
+        if set(correct_choices) == set(selected_choices):
+            total_score += question.grade  # Add the question's grade only if all correct answers are selected
+
     context['course'] = course
-    context['submitted_choices'] = submitted_choices
-    context['grade'] = grade
+    context['grade'] = total_score
+    context['choices'] = choices
+
     return render(request, 'onlinecourse/exam_result_bootstrap.html', context)
-
-
-
-
-
-
